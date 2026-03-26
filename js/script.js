@@ -102,15 +102,76 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // --- WhatsApp Booking Integration ---
+    const CLINIC_WHATSAPP_NUMBER = '919632553259'; // India country code + clinic number
+
+    function getServiceLabel(value) {
+        const labels = {
+            'skin': 'Skin Consultation',
+            'hair': 'Hair Treatment',
+            'laser': 'Laser Treatment',
+            'other': 'Other'
+        };
+        return labels[value] || value;
+    }
+
+    function formatDate(dateStr) {
+        if (!dateStr) return '';
+        const months = ['January', 'February', 'March', 'April', 'May', 'June',
+                        'July', 'August', 'September', 'October', 'November', 'December'];
+        const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return dateStr;
+        const year = parseInt(parts[0], 10);
+        const month = parseInt(parts[1], 10) - 1;
+        const day = parseInt(parts[2], 10);
+        const date = new Date(year, month, day);
+        if (isNaN(date.getTime())) return dateStr;
+        return `${days[date.getDay()]}, ${day} ${months[month]} ${year}`;
+    }
+
+    function buildWhatsAppMessage(formData) {
+        let message = `Hello Dr. Deepthi's Clinic! 🏥\nI'd like to book an appointment.\n\n`;
+        message += `📋 *Name:* ${formData.name}\n`;
+        message += `📞 *Phone:* ${formData.phone}\n`;
+        if (formData.email) {
+            message += `📧 *Email:* ${formData.email}\n`;
+        }
+        message += `🩺 *Service:* ${getServiceLabel(formData.service)}\n`;
+        message += `📅 *Preferred Date:* ${formatDate(formData.date)}\n`;
+        message += `\nPlease confirm my slot. Thank you! 🙏`;
+        return message;
+    }
+
+    function openWhatsApp(message) {
+        const encodedMessage = encodeURIComponent(message);
+        const whatsappURL = `https://wa.me/${CLINIC_WHATSAPP_NUMBER}?text=${encodedMessage}`;
+        window.open(whatsappURL, '_blank');
+    }
+
     // Handle Form Submission
     if (appointmentForm) {
         appointmentForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            // Show success message
+
+            // Collect form data
+            const formData = {
+                name: appointmentForm.querySelector('[name="name"]').value.trim(),
+                phone: appointmentForm.querySelector('[name="phone"]').value.trim(),
+                email: appointmentForm.querySelector('[name="email"]').value.trim(),
+                service: appointmentForm.querySelector('[name="service"]').value,
+                date: appointmentForm.querySelector('[name="date"]').value
+            };
+
+            // Build and send WhatsApp message
+            const message = buildWhatsAppMessage(formData);
+            openWhatsApp(message);
+
+            // Show success message in modal
             appointmentForm.classList.add('hidden');
             formSuccess.classList.remove('hidden');
 
-            // Reset and close after a delay (optional)
+            // Reset and close after a delay
             setTimeout(() => {
                 modal.classList.remove('active');
                 document.body.style.overflow = 'auto';
@@ -119,7 +180,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     formSuccess.classList.add('hidden');
                     appointmentForm.reset();
                 }, 500);
-            }, 3000);
+            }, 4000);
         });
     }
 
